@@ -206,6 +206,16 @@ private enum ReaderParity {
         #expect(ws.view.zoomScale == 200 && ws.view.activeCell == "E22" && ws.freezePanes?.address == "F20")
     }
 
+    // openpyxl: worksheet/tests/test_reader.py::test_shared_formula
+    @Test func sharedFormula() throws {
+        // openpyxl seeds its parser with a Translator for "=A4*B4" at A1; here the master cell says the same
+        let ws = try sheet("""
+        <sheetData><row r="1"><c r="A1"><f t="shared" si="0" ref="A1:A9">A4*B4</f></c></row>
+        <row r="9"><c r="A9" t="str"><f t="shared" si="0"/><v>9</v></c></row></sheetData>
+        """)
+        #expect(ws["A9"] == .formula(FormulaExpr.parse("=A12*B12"), cached: .text("9")))
+    }
+
     // openpyxl: worksheet/tests/test_reader.py::test_cell_without_coordinates
     @Test func cellWithoutCoordinates() throws {
         let ws = try sheet("<sheetData><row r=\"1\"><c t=\"s\"><v>2</v></c><c t=\"s\"><v>4</v></c><c t=\"s\"><v>3</v></c><c t=\"s\"><v>6</v></c><c t=\"s\"><v>9</v></c></row></sheetData>",

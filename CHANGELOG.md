@@ -9,6 +9,13 @@ writes, so the constant, the README's status line and the tag always name the sa
 
 ## [Unreleased]
 
+### Fixed
+
+- XLSX shared-formula followers now move every relative reference by their offset from the master, not only
+  unqualified cells: whole rows and columns (`SUM(D:D)` → `SUM(E:E)`, as Excel shows) and sheet-qualified cells
+  (`Data!A1` → `Data!A2`). A reference moved off the sheet becomes `#REF!`. Because followers are written back as
+  ordinary formulas, this also corrects files rewritten from such workbooks.
+
 ## [2.1.0] — 2026-10-17
 
 Additive drawing, dynamic-array and diagnostic APIs; existing 2.0 source remains compatible.

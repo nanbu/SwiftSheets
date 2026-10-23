@@ -621,8 +621,9 @@ pre .vr { color: var(--code-var); }
 <div class="container">
 
 <section aria-labelledby="current-spec"><h2 id="current-spec">Current specification and historical decisions</h2>
-<p>This document applies to SwiftSheets 2.1.0. The current revision is 5.2. It corrects the dynamic-array
-extension URI for repair-free Excel opening (B.114). The maintainer authorized release with read-only native
+<p>This document applies to SwiftSheets 2.1.0 and the unreleased changes after it. The current revision is 5.3. It
+translates every relative reference in an XLSX shared formula's followers (B.115), a change not yet in a release.
+Revision 5.2 corrected the dynamic-array extension URI for repair-free Excel opening (B.114). The maintainer authorized release with read-only native
 Excel checks on 2026-10-17. Selected drawing/text rendering and ordinary formula recalculation were observed;
 modern-function/spill recalculation and Excel edit/refresh/save round trips remain unverified. See the
 <a href="release-2.1.0.md">release validation record</a>. The numbered chapters state the design;
@@ -1882,7 +1883,7 @@ wb.sheets[<span class="nm">0</span>] = sheet
   </ul>
 
   <h3>A.3 Revision history</h3>
-  <p>Rev 5.2 (2026-10-16) corrects the dynamic-array extension URI using native Excel evidence (B.114). Rev 5.1 (2026-10-15) adds precise drawing source inspection, dynamic-array metadata and spill syntax, structured warning context, and synthetic consumer interoperability coverage (B.109–B.113). Rev 5.0 (2026-10-09) adds async twins of read, inspect, write and convert that answer to task cancellation, and gives <code>format:</code> its default of nil, as 4.98 announced; see B.108. Earlier rows retain their original wording.</p>
+  <p>Rev 5.3 (2026-10-23) translates sheet-qualified cells and whole rows and columns in an XLSX shared formula's followers, and turns a reference moved off the sheet into <code>#REF!</code> (B.115). Rev 5.2 (2026-10-16) corrects the dynamic-array extension URI using native Excel evidence (B.114). Rev 5.1 (2026-10-15) adds precise drawing source inspection, dynamic-array metadata and spill syntax, structured warning context, and synthetic consumer interoperability coverage (B.109–B.113). Rev 5.0 (2026-10-09) adds async twins of read, inspect, write and convert that answer to task cancellation, and gives <code>format:</code> its default of nil, as 4.98 announced; see B.108. Earlier rows retain their original wording.</p>
   <p>Rev 4.98 (2026-10-09) lets a file take <code>format:</code> as bytes do, and announces the async twins and the default argument of 2.0.0; see B.107. Earlier rows retain their original wording.</p>
   <p>Rev 4.97 (2026-09-24) gives a table and its sheet one filter owner when their ranges coincide, and qualifies sheet-local named ranges; see B.106. Earlier rows retain their original wording.</p>
   <p>Rev 4.96 (2026-09-23) requires checked ZIP64 value conversion and remaining-length checks before arithmetic; see B.105. Earlier rows retain their original wording.</p>
@@ -1943,6 +1944,7 @@ wb.sheets[<span class="nm">0</span>] = sheet
     <tr><td>4.20 Draft</td><td>2026-09-05</td><td><strong>Three API items</strong> recorded in Appendix B.39.10. <code>ReadOptions.sheets</code> (XLSX carries the sheets it does not read as bytes and writes them back with the shared string table and the cellXfs numbers preserved; ODS / Numbers carry them empty and say so on both read and write), <code>CSVStreamingReader</code> / <code>CSVStreamingWriter</code>, and <code>for try await</code> over <code>rows(inSheet:)</code> / <code>rows()</code>. 1,017 tests</td></tr>
     <tr><td>4.23 Draft</td><td>2026-09-05</td><td><strong>Concurrent reading</strong> recorded in Appendix B.41 and merged into the main body. XLSX / XLSM sheets are read at the same time (the lazy dictionaries of the style tables are filled first, the work for one sheet is moved into a container that only reads, and the results are put back in sheet order). <code>ReadOptions.concurrency</code> (nil = automatic for 2 or more sheets declared at 4 MiB or more, 1 = one at a time, n = at most n). The extra memory is only the working area of the sheets running at once, so this integer is the cap. A column of 8 sheets on the bench: one at a time 2.7 s, 145 MB → concurrent 1.2 s, 257 MB</td></tr>
     <tr><td>4.24 Draft</td><td>2026-09-05</td><td>Added to Appendix B.38: <strong>"a part declaring another encoding passes through" was a hole</strong>. The Linux judge for 0.14.0 crashed once more in the same function, and the cause was that libxml2 keeps reading a part whose declared encoding name is broken as raw bytes in recovery mode (Snappy, suspected first, was unrelated; its rewrite stays as hardening). Pass-through is now limited to the 8-bit names the parser knows; an unknown name is <code>malformedPart</code>. The fuzzer puts the mutation it is reading on disk, and CI brings it back only when there is a crash</td></tr>
+    <tr><td>5.3</td><td>2026-10-23</td><td>A shared formula's follower moves every relative reference by its offset from the master: sheet-qualified cells and whole rows and columns too, not only unqualified cells. Excel confirms the whole-row and whole-column case; it refuses shared formulas that name another sheet. A reference moved off the sheet, or a range with such an endpoint, becomes <code>#REF!</code>. The openpyxl test <code>test_shared_formula</code> is adapted (B.115).</td></tr>
     <tr><td>5.2</td><td>2026-10-16</td><td>Release 2.1.0 writes the lowercase XLDAPR URI required for repair-free native Excel opening; existing source metadata stays byte-preserved. Modern-function/spill recalculation and Excel edit/refresh/save round trips remain unverified under the authorized read-only validation scope (B.114).</td></tr>
     <tr><td>5.1</td><td>2026-10-15</td><td>Release candidate 2.1.0-rc.1 adds exact source drawing anchors and immutable group/text inspection, sparse dynamic-array origin and metadata support, spill-reference syntax and structured warning context (B.109–B.113). Native Excel rendering/recalculation and the remaining manual release checks are pending.</td></tr>
     <tr><td>5.0</td><td>2026-10-09</td><td>Async twins of read, inspect, write and convert (and the password forms) under the same names, which makes existing async code add <code>await</code>: the 2.0.0 source break announced in 4.98. Only async calls answer to cancellation; synchronous calls run to completion as in 1.x. <code>format: SheetFormat? = nil</code> replaces the URL functions without it (B.108).</td></tr>
@@ -7810,6 +7812,39 @@ public var preservationSummary: PreservationSummary { get }</code></pre>
   <p>References: <a href="https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/3dd44d53-847b-402f-a8c7-41a85024caf7">MS-XLSX 2.2.4.4</a>
   and <a href="https://github.com/jmcnamara/XlsxWriter/blob/main/xlsxwriter/metadata.py">XlsxWriter's metadata writer</a>.
   These sources inform the spelling comparison; the repair and calculation observations above came from Excel itself.</p>
+</section>
+
+<section>
+  <h3>B.115 Shared-formula followers translate every relative reference (Rev 5.3)</h3>
+  <p>Found 2026-10-23 by a downstream editor. An XLSX shared formula stores its text once, on the master cell
+  (<code>&lt;f t="shared" si="0" ref="…"&gt;</code>); each follower carries only the group index. The reader gives
+  a follower the master's tree translated by the follower's row and column offset from the master. Until this
+  revision only cell references without a sheet name moved. <code>SUM(D:D)</code> shared over A1:B1 read as
+  <code>SUM(D:D)</code> in B1, where Excel shows <code>SUM(E:E)</code>, and <code>SUM(5:5)</code> shared over
+  A1:A2 read as <code>SUM(5:5)</code> in A2, where Excel shows <code>SUM(6:6)</code>. The writer emits every
+  formula cell as an ordinary formula, so the wrong text also reached files written back.</p>
+  <p>A follower now moves:</p>
+  <ul>
+    <li>every relative cell reference, with or without a sheet name;</li>
+    <li>whole columns and whole rows (<code>B:B</code>, <code>3:5</code>), each endpoint by its own <code>$</code>;</li>
+    <li>nothing marked absolute with <code>$</code>, and no defined name or structured reference (kept as names).</li>
+  </ul>
+  <p>Observed 2026-10-23 in Excel for Mac 16.114.1 (26102031), unactivated, on synthetic packages: the
+  whole-column and whole-row followers above, and <code>$A1+A$1</code> shared over D1:D2 reading
+  <code>$A2+A$1</code> in D2, match this reader. A shared formula naming another sheet
+  (<code>Data!A1*2</code> shared over A1:A3, with or without cached values) made Excel request repair, and the
+  repair removed those formulas, so Excel gives no follower text to compare for that case. The reader moves such
+  references by the same rule as unqualified ones rather than leaving them fixed; a file from another producer
+  therefore reads consistently, but that behaviour is not Excel-confirmed. A SwiftSheets rewrite of the same
+  workbook, holding ordinary formulas such as <code>Data!A2*2</code> and <code>SUM(Data!B:B)</code>, opened
+  without repair and Excel calculated the expected values.</p>
+  <p>A reference moved before row 1 or column A, or past row 1,048,576 or column XFD, becomes <code>#REF!</code>,
+  and a range with such an endpoint becomes <code>#REF!</code> as a whole, as a deletion does (B.3). Cached values
+  are read as before. A master the parser cannot read stays <code>.unparsed</code> text and its followers still
+  carry that text unchanged; this revision does not change that case. The openpyxl test
+  <code>worksheet/tests/test_reader.py::test_shared_formula</code> (master <code>A4*B4</code> at A1, follower at
+  A9 reads <code>A12*B12</code>) is adapted, with the formula on the master cell instead of a seeded translator; the regressions for sheet-qualified cells, whole rows and columns,
+  absolute parts and the sheet edge are SwiftSheets' own.</p>
 </section>
 
 </div><!-- /.container -->

@@ -2303,8 +2303,8 @@
      "reason": "Checked via view / freezePanes"
     },
     "TestWorksheetParser::test_shared_formula": {
-     "status": "unported",
-     "reason": "This upstream test has not been ported; individual API applicability remains to be reviewed"
+     "status": "adapted",
+     "reason": "The master cell carries the formula instead of a pre-seeded Translator; the follower is checked via Cell"
     },
     "TestWorksheetParser::test_array_formula": {
      "status": "unported",

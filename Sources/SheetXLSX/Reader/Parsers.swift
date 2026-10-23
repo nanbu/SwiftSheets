@@ -1020,14 +1020,30 @@ final class SheetParser: SAXHandler {
         }
         if formulaType == "shared", let si = sharedFormulaIndex, let (master, origin) = sharedFormulas[si] {
             // a follower of a shared formula: the master's formula translated by the offset (what Excel shows)
-            let dr = ref.row - origin.row, dc = ref.column - origin.column
-            let translated = master.mapped { e in
-                if case .ref(let r, let s, let ar, let ac) = e, s == nil { return .ref(CellRef(row: ar ? r.row : r.row + dr, column: ac ? r.column : r.column + dc), sheet: s, absRow: ar, absCol: ac) }
-                return e
-            }
-            return .formula(translated, cached: cached)
+            return .formula(Self.translated(master, rows: ref.row - origin.row, columns: ref.column - origin.column), cached: cached)
         }
         return cached
+    }
+
+    /// Moves every relative reference by the offset, sheet-qualified cells and whole rows or columns included (spec
+    /// B.115). A reference pushed off the sheet becomes `#REF!`, and so does a range with such an endpoint (B.3).
+    static func translated(_ formula: FormulaExpr, rows dr: Int, columns dc: Int) -> FormulaExpr {
+        formula.mapped { e in
+            switch e {
+            case .ref(let r, let s, let ar, let ac):
+                let row = ar ? r.row : r.row + dr, column = ac ? r.column : r.column + dc
+                guard (1...CellRef.maxRow).contains(row), (1...CellRef.maxColumn).contains(column) else { return .error("#REF!") }
+                return .ref(CellRef(row: row, column: column), sheet: s, absRow: ar, absCol: ac)
+            case .row(let r, let s, let a):
+                let row = a ? r : r + dr
+                return (1...CellRef.maxRow).contains(row) ? .row(row, sheet: s, abs: a) : .error("#REF!")
+            case .column(let c, let s, let a):
+                let column = a ? c : c + dc
+                return (1...CellRef.maxColumn).contains(column) ? .column(column, sheet: s, abs: a) : .error("#REF!")
+            case .range(.error, _), .range(_, .error): return .error("#REF!")
+            default: return e
+            }
+        }
     }
 
     private func cachedValue() -> CellValue? {
