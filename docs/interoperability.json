@@ -1,9 +1,9 @@
 {
   "meta": {
-    "library_version": "2.1.0",
-    "measured": "2026-10-16T22:34:42.229259+00:00",
+    "library_version": "2.1.1",
+    "measured": "2026-10-23T06:49:08.386839+00:00",
     "swift": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)\nTarget: arm64-apple-macosx27.0.0",
-    "commit": "e38e4dbb48c061acb096e0600a4cf45ef0dfbc9d",
+    "commit": "54a90d2bc270ac09cb020b87adad02f54838cd17",
     "scope": "Synthetic 48-feature whole-workbook write/read probe; library reader, not an application rendering measurement"
   },
   "directions": [

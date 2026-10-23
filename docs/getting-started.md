@@ -8,13 +8,13 @@ template. Check read and write warnings for unsupported content. This page gets 
 
 ## 1. Add the package
 
-The pin below selects 2.1.0. See the [release validation record](release-2.1.0.md) for the native Excel
-checks and the remaining modern-function recalculation and edit/save verification limits.
+The pin below selects 2.1.1. See the [2.1.1](release-2.1.1.md) and [2.1.0](release-2.1.0.md) validation records
+for the native Excel checks and the remaining modern-function recalculation and edit/save verification limits.
 
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/nanbu/SwiftSheets.git", from: "2.1.0")
+    .package(url: "https://github.com/nanbu/SwiftSheets.git", from: "2.1.1")
 ],
 targets: [
     .target(name: "App", dependencies: [.product(name: "SwiftSheets", package: "SwiftSheets")])

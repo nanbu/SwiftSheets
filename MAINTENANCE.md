@@ -76,6 +76,11 @@ The [version-specific validation record](docs/release-2.1.0.md) identifies the c
 modern-function recalculation and edit/refresh/save checks that remain unverified. This exception does not
 mark unavailable checks as passed or change the default checklist for later releases.
 
+For 2.1.1, a patch limited to shared-formula expansion on read, the maintainer explicitly authorized release after
+the automated checks plus one native Excel check of shared formulas. The
+[2.1.1 validation record](docs/release-2.1.1.md) lists what was checked and the manual checklist items not repeated.
+This does not change the default checklist for later releases either.
+
 ```bash
 git tag -a x.y.z -m "x.y.z"
 git push origin x.y.z
