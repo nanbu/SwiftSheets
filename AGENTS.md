@@ -25,6 +25,9 @@ swift test                          # full suite when the validation policy requ
   require a full suite for every change. Explain what each selected check verifies; broaden only for a new
   failure, a new change, or a concrete uncertainty about the affected behaviour. After checks pass, do not repeat
   or broaden them merely for reassurance. Report the checks run and any remaining limitations.
+- "CI" in this repository means `scripts/ci/*.sh`: the maintainer runs all of them (macOS, Linux and WebAssembly) on a
+  Mac before merging, each on a clean checkout of the commit. There is no hosted runner, so a pull request on GitHub
+  shows no check results.
 - Parity suites (`Tests/OpenpyxlParity`, `Tests/NumbersParity`) need Python packages (`openpyxl`,
   `numbers-parser`) and are skipped without them. Run relevant parity checks when XLSX/Numbers behaviour or
   fixture content exercised by those checks changes. Documentation, comments and author/path metadata changes

@@ -1,6 +1,5 @@
 # SwiftSheets
 
-[![CI](https://github.com/nanbu/SwiftSheets/actions/workflows/ci.yml/badge.svg)](https://github.com/nanbu/SwiftSheets/actions/workflows/ci.yml)
 [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fnanbu%2FSwiftSheets%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/nanbu/SwiftSheets)
 [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fnanbu%2FSwiftSheets%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/nanbu/SwiftSheets)
 [![License: MIT](https://img.shields.io/badge/License-MIT-248a3d)](https://github.com/nanbu/SwiftSheets/blob/main/LICENSE)

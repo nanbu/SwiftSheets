@@ -24,7 +24,8 @@ changes require a major release and a migration path. The design is written down
 [the implementation spec](https://nanbu.github.io/SwiftSheets/implementation-spec.html), and Appendix B records the decisions and
 the reasons behind them. A change that contradicts the spec needs the spec revised in the same pull request.
 
-Select checks using the validation policy below, and include the commands and results in the pull request.
+Select checks using the validation policy below, and include the commands and results in the pull request. GitHub runs
+no checks: before merging, the maintainer runs everything in `scripts/ci/` on macOS, Linux and WebAssembly.
 
 Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `perf:`, `chore:`), one logical
 change per commit.
