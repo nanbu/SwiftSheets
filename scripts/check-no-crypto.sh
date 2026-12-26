@@ -46,11 +46,12 @@ symbols() { "$NM" "$1" 2>/dev/null | literals | swift demangle; }
 objects() {
     # every object of a module, defined and undefined symbols alike
     # SwiftPM before 6.4 keeps a module's objects in <bin>/<Module>.build; the build system of 6.4 keeps them under
-    # out/Intermediates.noindex/<project>.build/Debug/<Module>-t.build, and <bin> is out/Products/Debug. Only one of
-    # the two is read: folders of the other layout left by an older toolchain must not stand in for this build's.
+    # out/Intermediates.noindex/<project>.build/Debug/<Module>-t.build (Debug-linux-<arch> on Linux), and <bin> is
+    # out/Products/Debug. Only one of the two is read: folders of the other layout left by an older toolchain must
+    # not stand in for this build's.
     local dir="$BIN/$1.build"
     if [ ! -d "$dir" ]; then
-        dir=$(find "$SCRATCH/out/Intermediates.noindex" -type d \( -name "$1-t.build" -o -name "$1.build" \) -path '*/Debug/*' 2>/dev/null | head -1)
+        dir=$(find "$SCRATCH/out/Intermediates.noindex" -type d \( -name "$1-t.build" -o -name "$1.build" \) -path '*/Debug*/*' 2>/dev/null | head -1)
     fi
     [ -n "$dir" ] || return 0
     find "$dir" -name '*.o' -exec "$NM" {} \; 2>/dev/null | literals | swift demangle
