@@ -50,9 +50,9 @@ they do not automatically require the library's full suite. Do not add tests tha
 a reversible metadata substitution.
 
 After the selected checks pass, stop testing unless further edits, failures or unresolved impact justify another
-run. Reuse results for the same unchanged inputs. Full-suite CI on macOS/Linux remains the pull-request and main
-integration check; a green CI run does not require an additional identical local run. Report local checks and CI
-results separately, and describe unavailable judges or untested behaviour honestly.
+run. Reuse results for the same unchanged inputs. The maintainer's full run of `scripts/ci/` on macOS and Linux remains the
+integration check before merging; once it passes, no additional identical run is required. Report your own checks and
+that run separately, and describe unavailable judges or untested behaviour honestly.
 
 ## AI-assisted development
 
@@ -76,6 +76,6 @@ implementation spec, the guides, the API and every symbol name — is English.
 ## Scope
 
 macOS 14+, iOS 17+ and Linux, plus WebAssembly within the README's WASI limits; no package dependencies, and no format
-that cannot be verified against an independent implementation. CI runs the suite on macOS and Linux and builds every
-product for WASI. It does not execute the suite on iOS or WASI. Proposals that change any of those three are worth discussing in an
+that cannot be verified against an independent implementation. Before merging, the maintainer runs the suite on
+macOS and Linux and builds every product for WASI. The suite is not executed on iOS or WASI. Proposals that change any of those three are worth discussing in an
 issue, but expect the bar to be high — they are the reasons the library stays small.

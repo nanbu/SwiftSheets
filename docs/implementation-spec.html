@@ -637,8 +637,8 @@ are the runnable reference. Dated appendices retain names and assumptions that a
 Modelled content is regenerated with equivalent meaning, not identical XML. ODS offers F2 reconstruction with
 explicit warnings for unsupported content; Numbers always generates a new document from its template.
 Streaming readers and writers do not offer opaque-part preservation.</p>
-<p>CI executes the test suite on macOS and Linux and builds every product for WASI. iOS 17+ is a supported deployment
-target; the repository CI does not execute tests on iOS. Security fixes target only the latest release, with no separate
+<p>Before a change is merged, the maintainer runs the test suite on macOS and Linux and builds every product for WASI
+(<code>scripts/ci/</code>). iOS 17+ is a supported deployment target; these checks do not execute tests on iOS. Security fixes target only the latest release, with no separate
 long-term-support branch. Public verification commands are listed in <a href="../MAINTENANCE.md">MAINTENANCE.md</a>.
 References to workshop experiments in dated appendices describe research history; they are not prerequisites for
 using, building or testing the published package.</p></section>
@@ -5891,7 +5891,7 @@ dropped  the form <span class="st">"表1フォーム"</span> is dropped: a Numbe
     The full native test suite (1,071 tests) is unchanged. For the WebAssembly build, Stream's <code>scripts/wasm-smoke.mjs</code> (node's WASI)
     confirmed that importing an xlsx matches the reference JSON byte for byte, and that writing and reading back xlsx / ods / numbers round-trips.
     LibreOffice converted the written files of all three formats to PDF. Not confirmed in Numbers itself or Excel itself (stored-block DEFLATE is
-    to the standard, but B.9 has an example of a lenient reader letting something through). CI builds the package for WASI on every push (B.97);
+    to the standard, but B.9 has an example of a lenient reader letting something through). The package is built for WASI before every merge (B.97);
     the suite is not run there. The local verification steps are
     written at the top of Stream's <code>scripts/build-wasm.sh</code>.
   </p>

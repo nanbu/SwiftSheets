@@ -2,8 +2,8 @@
 
 Thirteen things people do with a spreadsheet library, each as a complete function that compiles and runs. The code
 on this page **is** the code under [`Examples/`](../Examples/Sources/swiftsheets-examples/Recipes): the page is
-generated from it (`scripts/build-cookbook.py`), CI builds the package on every push and runs every recipe on
-macOS, so an example here cannot silently stop working.
+generated from it (`scripts/build-cookbook.py`), the checks run before every merge build the package and run
+every recipe on macOS, so an example here cannot silently stop working.
 
 Run one yourself, from a checkout:
 

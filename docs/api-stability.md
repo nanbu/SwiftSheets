@@ -56,10 +56,10 @@ The public surface of the products `SwiftSheets`, `SheetCore`, `SheetXLSX`, `She
 
 ## Platforms and toolchains
 
-macOS 14+, iOS 17+ and Linux are supported deployment targets. CI runs the whole suite on macOS and Linux on every
-push to main and pull request to main; it does not execute tests on iOS. The minimum Swift is the one named in `Package.swift`; raising it is a minor
-release, announced in the CHANGELOG. WebAssembly builds and runs as described in the README's Limits table; CI builds
-the package for it on every push but does not run the suite there.
+macOS 14+, iOS 17+ and Linux are supported deployment targets. The maintainer runs the whole suite on macOS and
+Linux before merging to main (`scripts/ci/`); it is not executed on iOS. The minimum Swift is the one named in `Package.swift`; raising it is a minor
+release, announced in the CHANGELOG. WebAssembly builds and runs as described in the README's Limits table; the same
+checks build the package for it but do not run the suite there.
 
 ## Deprecation
 
