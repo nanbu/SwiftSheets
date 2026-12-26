@@ -822,7 +822,7 @@ using, building or testing the published package.</p></section>
   plumbing and <code>CodecSet</code>. <code>SheetXLSX</code>, <code>SheetODS</code>, <code>SheetCSV</code> and
   <code>SheetNumbers</code> depend on the core. <code>SwiftSheets</code> re-exports them.
   <code>SheetDecrypt</code> extends the umbrella; <code>SheetEncrypt</code> depends on and re-exports the decryptor.
-  Plain products never depend on either cipher product. <code>CZlib</code> maps existing system zlib headers;
+  Plain products never depend on either cipher product. <code>CSheetZlib</code> maps existing system zlib headers;
   Apple Compression is used where available, and WASI has a pure Swift route.
   <a href="https://github.com/nanbu/SwiftSheets/blob/main/Package.swift">Package.swift</a> is the executable target graph.</p>
   <p>The dynamic Protobuf implementation and extracted JSON descriptors replace the originally proposed

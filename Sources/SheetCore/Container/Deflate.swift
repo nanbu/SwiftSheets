@@ -4,7 +4,7 @@ import Compression
 #elseif os(WASI)
 // WebAssembly has neither toolbox: the pure Swift route at the end of this file answers instead.
 #else
-import CZlib
+import CSheetZlib
 #endif
 
 /// DEFLATE — ZIP's method 8, and the one place in the library that knows how bytes are folded.
@@ -520,7 +520,7 @@ enum Backend {
             z.avail_in = uInt(s.count)
             z.next_out = d.bindMemory(to: UInt8.self).baseAddress!
             z.avail_out = uInt(expectedSize)
-            let status = CZlib.inflate(&z, Z_FINISH)
+            let status = CSheetZlib.inflate(&z, Z_FINISH)
             return status == Z_STREAM_END && z.avail_out == 0
         }
         return ok ? dst : nil
@@ -540,7 +540,7 @@ enum Backend {
                 z.avail_in = uInt(src.count)
                 z.next_out = d.bindMemory(to: UInt8.self).baseAddress!
                 z.avail_out = uInt(capacity)
-                guard CZlib.deflate(&z, Z_FINISH) == Z_STREAM_END else { return 0 }
+                guard CSheetZlib.deflate(&z, Z_FINISH) == Z_STREAM_END else { return 0 }
                 return capacity - Int(z.avail_out)
             }
         }
@@ -603,7 +603,7 @@ enum Backend {
             buffer.withUnsafeMutableBufferPointer { b in
                 z.next_out = b.baseAddress!
                 z.avail_out = uInt(b.count)
-                status = CZlib.deflate(&z, flush)
+                status = CSheetZlib.deflate(&z, flush)
                 guard status != Z_STREAM_ERROR else { failed = true; return }
                 let written = b.count - Int(z.avail_out)
                 if written > 0 { out.append(b.baseAddress!, count: written) }
@@ -642,7 +642,7 @@ enum Backend {
                 buffer.withUnsafeMutableBufferPointer { b in
                     z.next_out = b.baseAddress!
                     z.avail_out = uInt(room)
-                    let status = CZlib.inflate(&z, Z_NO_FLUSH)
+                    let status = CSheetZlib.inflate(&z, Z_NO_FLUSH)
                     switch status {
                     case Z_STREAM_END: ended = true
                     case Z_OK, Z_BUF_ERROR: break

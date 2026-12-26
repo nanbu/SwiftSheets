@@ -3,7 +3,7 @@ import PackageDescription
 
 // SwiftSheets — a pure Swift spreadsheet library with one format-neutral model (SheetCore) and one codec per file
 // format. Foundation only; no package dependencies. Bytes are folded by whichever DEFLATE the machine already has —
-// Apple's Compression framework where it exists, the system zlib otherwise (CZlib below maps the header, it resolves
+// Apple's Compression framework where it exists, the system zlib otherwise (CSheetZlib below maps the header, it resolves
 // nothing).
 //
 //   SheetCore   model, styles, formula AST, codec contract, ZIP / XML plumbing, CSV options   (no dependencies)
@@ -44,9 +44,10 @@ let package = Package(
     targets: [
         // Not a dependency in the SwiftPM sense: zlib ships with every Apple SDK and every Linux distribution, and
         // this target is a module map over the header that is already there. It is what `Deflate` falls back to
-        // where Apple's Compression framework does not exist.
-        .systemLibrary(name: "CZlib", path: "Sources/CZlib"),
-        .target(name: "SheetCore", dependencies: [.target(name: "CZlib", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst, .linux, .android, .windows, .openbsd]))]),
+        // where Apple's Compression framework does not exist. The name is this package's own: SwiftPM refuses a graph in
+        // which two packages declare a target of the same name.
+        .systemLibrary(name: "CSheetZlib", path: "Sources/CSheetZlib"),
+        .target(name: "SheetCore", dependencies: [.target(name: "CSheetZlib", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst, .linux, .android, .windows, .openbsd]))]),
         .target(name: "SheetXLSX", dependencies: ["SheetCore"]),
         .target(name: "SheetCSV", dependencies: ["SheetCore"]),
         .target(name: "SheetODS", dependencies: ["SheetCore"]),

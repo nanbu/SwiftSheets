@@ -28,7 +28,7 @@ def main():
         # them in the bin path itself (.build/out/Products/Debug).
         modules = binary / 'Modules' if (binary / 'Modules').is_dir() else binary
         command = ['swiftc', '-typecheck', '-I', str(modules),
-                   '-I', str(ROOT / 'Sources/CZlib'), str(source)]
+                   '-I', str(ROOT / 'Sources/CSheetZlib'), str(source)]
         for name, module, call in CALLS:
             prefix = f'import Foundation\n{module}\nfunc probe(_ workbook: Workbook, _ codecs: CodecSet, _ url: URL) throws {{\n'
             source.write_text(prefix + f'    try {call}\n}}\n')

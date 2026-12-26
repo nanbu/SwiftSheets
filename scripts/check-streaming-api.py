@@ -31,7 +31,7 @@ def main():
         # them in the bin path itself (.build/out/Products/Debug).
         modules = binary / 'Modules' if (binary / 'Modules').is_dir() else binary
         command = ['swiftc', '-typecheck', '-I', str(modules),
-                   '-I', str(ROOT / 'Sources/CZlib'), str(source)]
+                   '-I', str(ROOT / 'Sources/CSheetZlib'), str(source)]
 
         def compile(text, strict=False):
             source.write_text(text)

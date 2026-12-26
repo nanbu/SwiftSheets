@@ -9,6 +9,11 @@ writes, so the constant, the README's status line and the tag always name the sa
 
 ## [Unreleased]
 
+### Changed
+
+- The internal zlib module map is named `CSheetZlib` instead of `CZlib`, so the package no longer collides with another
+  package that declares a target called `CZlib`. The public API is unchanged.
+
 ## [2.1.1] — 2026-10-23
 
 A patch release; the public API is unchanged from 2.1.0. See [the validation record](docs/release-2.1.1.md).

@@ -1,6 +1,6 @@
 import Foundation
 #if !os(WASI)
-import CZlib
+import CSheetZlib
 #endif
 
 /// CRC-32 (IEEE, polynomial 0xEDB88320) — the checksum every ZIP entry carries.
