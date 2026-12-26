@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The latest 1.x release receives security fixes. Update to the latest release before reporting a vulnerability.
-There is no separate long-term-support branch. The public API follows the [1.x stability policy](docs/api-stability.md).
+Only the latest release receives security fixes. Update to it before reporting a vulnerability.
+There is no separate long-term-support branch. The public API follows the [API stability policy](docs/api-stability.md).
 
 ## Reporting a vulnerability
 

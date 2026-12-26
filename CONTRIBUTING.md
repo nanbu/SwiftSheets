@@ -1,6 +1,6 @@
 # Contributing
 
-SwiftSheets 1.x has a stable public API and a single maintainer. That shapes what is useful to send.
+SwiftSheets has a stable public API and a single maintainer. That shapes what is useful to send.
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Most useful right now
@@ -19,7 +19,7 @@ the message did not tell you what happened, that is a bug in the message.
 
 ## Before opening a pull request
 
-Open an issue first. Additions must follow the [1.x stability policy](docs/api-stability.md); source-breaking
+Open an issue first. Additions must follow the [API stability policy](docs/api-stability.md); source-breaking
 changes require a major release and a migration path. The design is written down before the code — the spec is
 [the implementation spec](https://nanbu.github.io/SwiftSheets/implementation-spec.html), and Appendix B records the decisions and
 the reasons behind them. A change that contradicts the spec needs the spec revised in the same pull request.

@@ -11,8 +11,21 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-def stale_policy(text):
-    return bool(re.search(r'SwiftSheets is pre-1\.0|latest 0\.x release|API is still moving before 1\.0', text))
+def current_major():
+    """The major version of the code, read from the constant the release commit bumps."""
+    source = (ROOT / 'Sources/SheetCore/SwiftSheetsInfo.swift').read_text()
+    return int(re.search(r'static let version = "(\d+)\.', source).group(1))
+
+def stale_policy(text, major):
+    """Current-policy wording that names a major version other than the released one."""
+    if re.search(r'SwiftSheets is pre-1\.0|API is still moving before 1\.0', text): return True
+    return any(int(n) != major for n in re.findall(r'(?<![\w.])(\d+)\.x(?!\w)', text))
+
+def current_part(name, text):
+    """The implementation spec keeps dated records that rightly name old versions (its revision history and appendices),
+    so only its statement of what receives security fixes is a current policy. The other files are current throughout."""
+    if not name.endswith('.html'): return text
+    return ' '.join(re.findall(r'Security fixes target[^.]*(?:\.x[^.]*)?\.', text))
 
 class Links(HTMLParser):
     def __init__(self):
@@ -26,9 +39,13 @@ class Links(HTMLParser):
 
 def check():
     errors = []
-    policy_files = [ROOT / x for x in ('README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'docs/api-stability.md')]
+    policy_files = [ROOT / x for x in ('README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'docs/api-stability.md',
+                                       'docs/implementation-spec.html')]
+    major = current_major()
     for p in policy_files:
-        if stale_policy(p.read_text()): errors.append(f'{p.relative_to(ROOT)} contains a pre-1.0 current policy')
+        text = current_part(p.name, p.read_text())
+        if not text: errors.append(f'{p.relative_to(ROOT)}: the statement on security fixes was not found')
+        if stale_policy(text, major): errors.append(f'{p.relative_to(ROOT)} states a policy for a version other than {major}.x')
     pages = sorted((ROOT / 'docs').glob('*.html'))
     if not pages: errors.append('No published HTML pages; cannot verify links')
     for p in pages:
@@ -50,8 +67,14 @@ def check():
     return errors
 
 if '--self-test' in sys.argv:
-    assert stale_policy('The latest 0.x release.')
-    assert not stale_policy('The latest 1.x release.')
+    assert stale_policy('The latest 1.x release.', 2)
+    assert stale_policy('SwiftSheets is pre-1.0', 2)
+    assert not stale_policy('The latest 2.x release.', 2)
+    assert not stale_policy('The latest release. sheet1.xml, 10.2.x', 2)
+    spec = '<td>as in 1.x.</td> Security fixes target the latest 1.x release, with no\nother branch. Frozen in 1.x.'
+    assert current_part('spec.html', spec) == 'Security fixes target the latest 1.x release, with no\nother branch.'
+    assert stale_policy(current_part('spec.html', spec), 2)
+    assert not stale_policy(current_part('spec.html', spec.replace('latest 1.x', 'latest')), 2)
     p = Links(); p.feed('<pre>&lt;a href="Pictures/…"&gt;</pre><a href="index.html">link</a>')
     assert p.links == ['index.html']
     print('Public-document detector self-test passed')
