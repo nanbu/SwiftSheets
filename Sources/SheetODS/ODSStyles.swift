@@ -21,6 +21,9 @@ enum ODSAttr {
         return nil
     }
     static func int(_ a: [String: String], _ qualified: String) -> Int? { get(a, qualified).flatMap { Int($0.trimmingCharacters(in: .whitespaces)) } }
+    /// How often a column, row or cell repeats, at least once. No sheet is as large as the ceiling, and sums and
+    /// products of counts below it cannot overflow (spec B.116).
+    static func repeats(_ count: Int?) -> Int { Swift.min(Swift.max(1, count ?? 1), 1 << 24) }
     static func bool(_ a: [String: String], _ qualified: String) -> Bool? {
         guard let v = get(a, qualified)?.lowercased() else { return nil }
         return v == "true" ? true : v == "false" ? false : nil

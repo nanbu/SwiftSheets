@@ -14,6 +14,11 @@ writes, so the constant, the README's status line and the tag always name the sa
 - The internal zlib module map is named `CSheetZlib` instead of `CZlib`, so the package no longer collides with another
   package that declares a target called `CZlib`. The public API is unchanged.
 
+### Fixed
+
+- An XLSX `<col>` whose `max` is below its `min`, or whose `min` is not a column, no longer crashes the reader; it is
+  ignored. ODS repeat counts near the largest integer no longer overflow.
+
 ## [2.1.1] — 2026-10-23
 
 A patch release; the public API is unchanged from 2.1.0. See [the validation record](docs/release-2.1.1.md).

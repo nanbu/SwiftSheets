@@ -170,7 +170,7 @@ final class ODSStreamingParser: StreamingRowParser {
             columnCursor = 1; rowCursor = 1; columnDefaults = []
         case "table-column":
             guard inTable, !inRow else { return }
-            let n = Swift.max(1, ODSAttr.int(a, "table:number-columns-repeated") ?? 1)
+            let n = ODSAttr.repeats(ODSAttr.int(a, "table:number-columns-repeated"))
             if options.includesStyles, let d = ODSAttr.get(a, "table:default-cell-style-name"), d != "Default", columnCursor <= ODSReader.maxColumns {
                 columnDefaults.append((columnCursor, Swift.min(columnCursor + n - 1, ODSReader.maxColumns), d))
             }
@@ -178,7 +178,7 @@ final class ODSStreamingParser: StreamingRowParser {
         case "table-row":
             guard inTable else { return }
             inRow = true
-            rowRepeat = Swift.max(1, ODSAttr.int(a, "table:number-rows-repeated") ?? 1)
+            rowRepeat = ODSAttr.repeats(ODSAttr.int(a, "table:number-rows-repeated"))
             rowCells = []; rowHasContent = false; cellCursor = 1
         case "table-cell", "covered-table-cell":
             guard inRow else { return }
@@ -223,7 +223,7 @@ final class ODSStreamingParser: StreamingRowParser {
 
     private func finishCell() {
         let a = cellAttrs
-        let n = Swift.max(1, ODSAttr.int(a, "table:number-columns-repeated") ?? 1)
+        let n = ODSAttr.repeats(ODSAttr.int(a, "table:number-columns-repeated"))
         defer { cellCursor += n }
         guard !cellCovered, cellCursor <= ODSReader.maxColumns else { return }
 

@@ -258,6 +258,30 @@ import SwiftSheets
         #expect(wb.sheets[0]["A1"] == .text("x"))
     }
 
+    /// A repeat count near `Int.max` overflowed the column, row and cell cursors, and trapped.
+    @Test func repeatCountsTooLargeForAnySheetDoNotOverflow() throws {
+        let most = "9223372036854775807"
+        let content = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+        <office:body><office:spreadsheet><table:table table:name="S">
+        <table:table-column/><table:table-column table:number-columns-repeated="\(most)" table:default-cell-style-name="ce1"/><table:table-column table:number-columns-repeated="\(most)"/>
+        <table:table-row><table:table-cell office:value-type="float" office:value="7"/><table:table-cell table:number-columns-repeated="\(most)"/><table:table-cell table:number-columns-repeated="\(most)"/></table:table-row>
+        <table:table-row table:number-rows-repeated="\(most)"><table:table-cell/></table:table-row>
+        <table:table-row table:number-rows-repeated="\(most)"><table:table-cell table:number-columns-repeated="\(most)"/></table:table-row>
+        </table:table></office:spreadsheet></office:body></office:document-content>
+        """
+        var zip = ZipWriter()
+        zip.add("mimetype", Data("application/vnd.oasis.opendocument.spreadsheet".utf8), stored: true)
+        zip.add("content.xml", Data(content.utf8))
+        let data = zip.finish()
+        #expect(try ODSCodec.read(data).workbook.sheets[0]["A1"] == .integer(7))
+        #expect(try Workbook.inspect(data).sheets.count == 1)
+        var rows = 0
+        try ODSStreamingReader(data: data).forEachRow(inSheet: "S") { _ in rows += 1 }
+        #expect(rows == 1)
+    }
+
     /// A sheet may declare more `<table:table-column>` elements than a sheet has columns. Once the cursor has
     /// passed the last column (Appendix B.61: the cursor counts from 1, the cap is `CellRef.maxColumn`), a
     /// declaration that carries a width or hides its columns must be dropped, not turned into an inverted range.
