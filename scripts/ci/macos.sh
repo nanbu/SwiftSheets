@@ -17,6 +17,8 @@ python3 scripts/check-public-docs.py
 python3 scripts/check-public-fixtures.py --self-test
 python3 scripts/check-public-fixtures.py
 python3 Tests/OpenpyxlParity/check.py --quiet
+# This job and macos-routes.sh run at the same time and share the Mac's one Numbers.app: the lock between them.
+python3 Tests/NumbersParity/numbers_app.py --self-test
 
 swift build --build-tests
 

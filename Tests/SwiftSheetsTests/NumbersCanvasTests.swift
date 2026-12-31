@@ -36,14 +36,15 @@ import SwiftSheets
 
     /// Whether Numbers itself can judge here: Apple's Numbers, an unlocked screen, Automation allowed — the
     /// driver's own `available()`, so a locked screen skips the judged tests with that reason instead of failing them.
+    /// Exit 4 is Numbers kept busy by another process for too long: it can judge, so the tests run and say so.
     static let numbersCanJudge: Bool = {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        p.arguments = ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import numbers_app; ok, why = numbers_app.available(); print(why); sys.exit(0 if ok else 3)", parity.path]
+        p.arguments = ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import numbers_app\ntry: ok, why = numbers_app.available()\nexcept numbers_app.NumbersBusy: sys.exit(numbers_app.EXIT_BUSY)\nprint(why); sys.exit(0 if ok else 3)", parity.path]
         p.standardOutput = Pipe(); p.standardError = Pipe()
         do { try p.run() } catch { return false }
         p.waitUntilExit()
-        return p.terminationStatus == 0
+        return [0, 4].contains(p.terminationStatus)
     }()
 
     /// An anchor's frame rounded to whole points: the template's default row is 19.93 pt, not 20.

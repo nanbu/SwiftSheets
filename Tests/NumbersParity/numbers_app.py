@@ -21,11 +21,20 @@ a bundle identifier is a claim a bundle makes about itself and LaunchServices re
 all three rather than letting a suite fail as if the files were bad.
 
     python3 Tests/NumbersParity/numbers_app.py which                          # what com.apple.Numbers resolves to
+
+There is one Numbers on a Mac and it answers about its front document, so two processes driving it at once close each
+other's documents. Everything here that speaks to it holds a lock shared by every checkout on the machine (`driving`),
+and a caller that cannot have it in time fails with `NumbersBusy` — never "cannot judge", which would skip the check.
+
+    python3 Tests/NumbersParity/numbers_app.py --self-test                    # the lock, without needing Numbers
 """
 # `str | None` in an annotation is evaluated at import time before Python 3.10, and this runs on the
 # system Python 3.9. PEP 563 leaves every annotation unevaluated, which is what makes it safe here.
 from __future__ import annotations
 
+import contextlib
+import fcntl
+import functools
 import json
 import os
 import pathlib
@@ -33,6 +42,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 BUNDLE = "com.apple.Numbers"
@@ -55,6 +65,10 @@ class NumbersUnavailable(RuntimeError):
     """Numbers.app is not installed, or this terminal has not been allowed to control it."""
 
 
+class NumbersBusy(RuntimeError):
+    """Another process on this Mac kept Numbers for longer than `LOCK_TIMEOUT`. Nothing was asked of the file."""
+
+
 class NumbersNotApple(RuntimeError):
     """`com.apple.Numbers` resolved to a bundle Apple did not sign. A verdict from it would be a verdict about
     another program, so there is no verdict — see `apple_numbers`."""
@@ -67,6 +81,54 @@ class NumbersTimeout(RuntimeError):
 class NumbersAnsweredAboutAnotherDocument(RuntimeError):
     """Numbers answered about a document other than the one it was asked about — a failed measurement, not a
     verdict on the file. See `_clean_slate` (spec Appendix B.19)."""
+
+
+# One fixed place per user, not $TMPDIR and not the checkout: the processes that collide run from different checkouts.
+LOCK = f"/tmp/swiftsheets-numbers-app-{os.getuid()}.lock"
+# Far above the slowest single call, because the lock is not a queue: a waiter can be passed over a few times.
+LOCK_TIMEOUT = 1200.0
+EXIT_BUSY = 4          # NumbersCanvasTests.numbersCanJudge knows this number
+_lock_depth = 0
+
+
+@contextlib.contextmanager
+def driving():
+    """Hold Numbers for this process. Reentrant within the process; the kernel lets go if the process dies."""
+    global _lock_depth
+    if _lock_depth:
+        _lock_depth += 1
+        try:
+            yield
+        finally:
+            _lock_depth -= 1
+        return
+    fd = os.open(LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        deadline = time.monotonic() + LOCK_TIMEOUT
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise NumbersBusy(f"Numbers is busy: another process on this Mac has been driving it for "
+                                      f"{LOCK_TIMEOUT:.0f}s (lock {LOCK}). Nothing was judged; run again when it is done.")
+                time.sleep(0.2)
+        _lock_depth = 1
+        try:
+            yield
+        finally:
+            _lock_depth = 0
+    finally:
+        os.close(fd)
+
+
+def _drives(function):
+    @functools.wraps(function)
+    def held(*args, **kwargs):
+        with driving():
+            return function(*args, **kwargs)
+    return held
 
 
 # Numbers' `open` answers `missing value`, so every script picks the document up from the application afterwards —
@@ -189,6 +251,7 @@ def _clear(path: pathlib.Path) -> None:
         path.unlink()
 
 
+@_drives
 def quit_app(force: bool = False) -> None:
     """Leave no window behind. `force` is for a Numbers that is already past talking to."""
     if force:
@@ -196,6 +259,9 @@ def quit_app(force: bool = False) -> None:
         return
     subprocess.run(["osascript", "-e", f'tell application id "{BUNDLE}" to quit saving no'],
                    capture_output=True, timeout=30)
+    # Numbers is handed on only once it is gone: the next process would otherwise open its document in one that is
+    # shutting down, or be told by `available()` that there is nothing here to judge with.
+    _wait_until_gone()
 
 
 def screen_is_locked() -> bool:
@@ -282,6 +348,7 @@ def _app() -> str:
     return _APP
 
 
+@_drives
 def available() -> tuple[bool, str]:
     """(usable, why not). Answers without opening a document, so it is safe to call from a test setup."""
     app, why = apple_numbers()
@@ -309,6 +376,7 @@ on run argv
 '''
 
 
+@_drives
 def opens_clean(path: str, timeout: int = DEFAULT_TIMEOUT) -> str:
     """"clean" when Numbers opened the document and answered afterwards. A file it wants to repair puts up a
     modal, which is what the timeout catches; anything else comes back as the error Numbers itself gave."""
@@ -338,6 +406,7 @@ end run
     return answer
 
 
+@_drives
 def dump(path: str, timeout: int = DEFAULT_TIMEOUT, max_rows: int = 200, max_cols: int = 40) -> dict:
     """What Numbers itself makes of the document: every sheet, table, and cell's value, formatted value and
     formula — the last one being the only way to ask whether a formula archive we generated really is a formula."""
@@ -432,6 +501,7 @@ end hex4
 _FORMATS = {".pdf": "PDF", ".xlsx": "Microsoft Excel", ".csv": "CSV", ".numbers": "Numbers 09"}
 
 
+@_drives
 def export(path: str, out_path: str, timeout: int = DEFAULT_TIMEOUT) -> str:
     """Have Numbers write the document out in another format — the judge for "and the values survive"."""
     ext = os.path.splitext(out_path)[1].lower()
@@ -471,6 +541,7 @@ end run
     return result
 
 
+@_drives
 def resave(path: str, out_path: str, timeout: int = DEFAULT_TIMEOUT) -> str:
     """Open something Numbers can import (.xlsx, .csv, an older .numbers) and save it as a Numbers document.
     This is how a fixture with a feature we cannot yet write — a conditional format, a formula — is made:
@@ -508,7 +579,39 @@ end run
     return result
 
 
+def self_test() -> int:
+    """The lock between processes, on a lock file of its own: no Numbers needed, and none disturbed."""
+    global LOCK, LOCK_TIMEOUT
+    here = str(pathlib.Path(__file__).resolve().parent)
+    child = ("import sys; sys.path.insert(0, sys.argv[1]); import numbers_app as n; "
+             "n.LOCK, n.LOCK_TIMEOUT = sys.argv[2], float(sys.argv[3])\n"
+             "n.resolved_app = lambda: None\n"          # so `available()` answers "not installed" once it has the lock
+             "try: print(n.available()[0])\n"
+             "except n.NumbersBusy as e: print(e); sys.exit(n.EXIT_BUSY)\n")
+
+    def start(wait: float) -> subprocess.Popen:
+        return subprocess.Popen([sys.executable, "-c", child, here, LOCK, str(wait)], stdout=subprocess.PIPE, text=True)
+
+    with tempfile.TemporaryDirectory() as folder:
+        LOCK, LOCK_TIMEOUT = os.path.join(folder, "lock"), 5.0
+        with driving():
+            with driving():          # a second lock on the same file would wait for the first one here
+                pass
+            refused = start(0.5)
+            out = refused.communicate(timeout=30)[0]
+            assert refused.returncode == EXIT_BUSY and "Numbers is busy" in out, (refused.returncode, out)
+            waiting = start(30)
+            time.sleep(1.5)
+            assert waiting.poll() is None, "a second process did not wait for Numbers"
+        out = waiting.communicate(timeout=30)[0]
+        assert waiting.returncode == 0 and out.strip() == "False", (waiting.returncode, out)
+    print("numbers_app: the lock holds between processes")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv == ["--self-test"]:
+        return self_test()
     if argv and argv[0] == "which":
         # Answerable without launching anything, which is the point: it is the one question worth asking when a
         # run reports something that cannot be true of the files.
@@ -518,6 +621,16 @@ def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
         return 2
+    try:
+        # held from the first question to the quit, which would otherwise close another process's document
+        with driving():
+            return _command(argv)
+    except NumbersBusy as e:
+        print(f"NumbersBusy: {e}", file=sys.stderr)
+        return EXIT_BUSY
+
+
+def _command(argv: list[str]) -> int:
     ok, why = available()
     if not ok:
         print(f"Numbers.app cannot be driven: {why}", file=sys.stderr)
@@ -544,5 +657,6 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGINT, lambda *_: (quit_app(force=True), sys.exit(130)))
+    # Interrupted while still waiting, the Numbers on screen is another process's: leave it alone.
+    signal.signal(signal.SIGINT, lambda *_: (_lock_depth and quit_app(force=True), sys.exit(130)))
     sys.exit(main(sys.argv[1:]))
