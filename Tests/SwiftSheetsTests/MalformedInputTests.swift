@@ -170,6 +170,19 @@ import SwiftSheets
         #expect(SheetParser.rowNumber("23") == 23)
     }
 
+    /// `<col min="5" max="3">` made a range that runs backwards, and a `min` near `Int.max` overflowed: both trapped.
+    @Test func impossibleColumnRangesAreIgnored() throws {
+        let data = Self.xlsx(worksheetBody: """
+        <cols><col min="5" max="3" width="20"/><col min="9223372036854775807" max="9223372036854775807" width="20"/>\
+        <col min="0" max="2" width="20"/><col min="16384" max="99999" width="30"/><col min="2" max="2" width="12"/></cols>\
+        <sheetData><row r="1"><c r="A1"><v>1</v></c></row></sheetData>
+        """)
+        let sheet = try XLSXCodec.read(data).workbook.sheets[0]
+        #expect(sheet.columnDimensions.keys.sorted() == [2, 16_384])
+        #expect(sheet.columnDimensions[2]?.width == 12)
+        #expect(sheet["A1"] == .integer(1))
+    }
+
     // MARK: - Formulas
 
     /// A recursive-descent parser walks the nesting; 20,000 parentheses used to exhaust the stack (and a background

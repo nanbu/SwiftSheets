@@ -35,13 +35,13 @@ package enum ODSInspector {
                     if rowCells > 0 { rows += rowRepeat; cells += rowCells * rowRepeat }
                     rowCells = 0
                 } else {
-                    rowRepeat = Swift.max(1, Int(tag.attribute("table:number-rows-repeated") ?? "") ?? 1)
+                    rowRepeat = ODSAttr.repeats(Int(tag.attribute("table:number-rows-repeated") ?? ""))
                     rowCells = 0
                 }
             case "table-cell", "covered-table-cell":
                 guard depth == 1, !tag.isEnd else { break }
                 if tag.hasAttribute("office:value-type") || tag.hasAttribute("table:formula") {
-                    rowCells += Swift.max(1, Int(tag.attribute("table:number-columns-repeated") ?? "") ?? 1)
+                    rowCells += ODSAttr.repeats(Int(tag.attribute("table:number-columns-repeated") ?? ""))
                 }
             default: break
             }

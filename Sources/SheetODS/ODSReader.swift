@@ -457,7 +457,7 @@ final class ContentParser: SAXHandler {
             validationCells = [:]; styleMapCells = [:]; styleMapColumns = []; sheetHasCalcextFormats = false
         case "table-column":
             guard inTable, !inRow else { return }
-            let n = Swift.max(1, ODSAttr.int(a, "table:number-columns-repeated") ?? 1)
+            let n = ODSAttr.repeats(ODSAttr.int(a, "table:number-columns-repeated"))
             let styleName = ODSAttr.get(a, "table:style-name")
             let width = catalog.columnWidthCharacters(styleName)
             let hidden = ODSAttr.get(a, "table:visibility") == "collapse"
@@ -481,7 +481,7 @@ final class ContentParser: SAXHandler {
         case "table-row":
             guard inTable else { return }
             inRow = true
-            rowRepeat = Swift.max(1, ODSAttr.int(a, "table:number-rows-repeated") ?? 1)
+            rowRepeat = ODSAttr.repeats(ODSAttr.int(a, "table:number-rows-repeated"))
             rowStyle = ODSAttr.get(a, "table:style-name")
             rowHidden = ODSAttr.get(a, "table:visibility") == "collapse"
             rowCells = []; rowMerges = []; rowMatrices = []; rowHasContent = false; cellCursor = 1
@@ -842,7 +842,7 @@ final class ContentParser: SAXHandler {
 
     private func finishCell() {
         let a = cellAttrs
-        let n = Swift.max(1, intAttr(a, "table:number-columns-repeated") ?? 1)
+        let n = ODSAttr.repeats(intAttr(a, "table:number-columns-repeated"))
         defer { cellCursor += n }
         guard !cellCovered, cellCursor <= ODSReader.maxColumns else { return }
 

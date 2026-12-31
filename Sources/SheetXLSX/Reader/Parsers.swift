@@ -648,12 +648,13 @@ final class SheetParser: SAXHandler {
             sheet.sheetFormat = f
         case "pane": if a["state"] == "frozen" || a["state"] == "frozenSplit", let tl = a["topLeftCell"] { sheet.freezePanes = CellRef(tl) }
         case "col":
-            guard let mn = Int(a["min"] ?? ""), let mx = Int(a["max"] ?? ""), mn >= 1 else { return }
+            // a range that runs backwards or starts past the last column names no column (spec B.116)
+            guard let mn = Int(a["min"] ?? ""), let mx = Int(a["max"] ?? ""), mn >= 1, mn <= mx, mn <= CellRef.maxColumn else { return }
             var d = ColumnDimension()
             d.width = Double(a["width"] ?? ""); d.hidden = XMLBool.isTrue(a["hidden"]); d.outlineLevel = Int(a["outlineLevel"] ?? "0") ?? 0
             d.collapsed = XMLBool.isTrue(a["collapsed"]); d.bestFit = XMLBool.isTrue(a["bestFit"])
             if let st = Int(a["style"] ?? ""), st > 0 { d.style = styles.style(st) }
-            for c in mn...Swift.min(mx, mn + 16383) { sheet.table.columnDimensions[c] = d }
+            for c in mn...Swift.min(mx, CellRef.maxColumn) { sheet.table.columnDimensions[c] = d }
         case "row":
             // `r` may be written with an exponent ("1.048573e6"); a non-integral value is invalid (openpyxl raises).
             if let r = a["r"] { guard let n = SheetParser.rowNumber(r) else { fail(.malformedPart(path: "worksheet", detail: "invalid row number \(r)")); return }; currentRow = n } else { currentRow += 1 }
