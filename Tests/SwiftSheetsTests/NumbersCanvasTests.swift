@@ -36,7 +36,8 @@ import SwiftSheets
 
     /// Whether Numbers itself can judge here: Apple's Numbers, an unlocked screen, Automation allowed — the
     /// driver's own `available()`, so a locked screen skips the judged tests with that reason instead of failing them.
-    /// Exit 4 is Numbers kept busy by another process for too long: it can judge, so the tests run and say so.
+    /// Exit 4 is a Numbers kept busy by another process for too long, or one that is installed and would not start:
+    /// it ought to judge, so the tests run and say so.
     static let numbersCanJudge: Bool = {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")

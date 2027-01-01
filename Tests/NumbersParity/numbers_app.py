@@ -69,6 +69,10 @@ class NumbersBusy(RuntimeError):
     """Another process on this Mac kept Numbers for longer than `LOCK_TIMEOUT`. Nothing was asked of the file."""
 
 
+class NumbersWouldNotStart(NumbersBusy):
+    """Apple's Numbers is installed, and it did not come up when asked to. Like a busy one, a failure and not a skip."""
+
+
 class NumbersNotApple(RuntimeError):
     """`com.apple.Numbers` resolved to a bundle Apple did not sign. A verdict from it would be a verdict about
     another program, so there is no verdict — see `apple_numbers`."""
@@ -274,18 +278,41 @@ def screen_is_locked() -> bool:
 
 def resolved_app() -> str | None:
     """The path LaunchServices sends `com.apple.Numbers` to, or None. Asked before a word is said to the
-    application, because this is the question `id of application id` cannot answer: it echoes the identifier back.
-    LaunchServices can briefly answer nothing while the application is quitting, so retry that transient state
-    before concluding that Numbers is not installed."""
-    for attempt in range(3):
-        p = subprocess.run(["osascript", "-e", f'POSIX path of (path to application id "{BUNDLE}")'],
-                           capture_output=True, text=True, timeout=60)
-        path = p.stdout.strip().rstrip("/")
-        if path:
-            return path
-        if attempt < 2:
-            time.sleep(1)
-    return None
+    application, and without starting it: AppleScript's `path to application id` launches what it is asked about, so a
+    Numbers that failed to launch (-600) came back as one that is not installed — and the judged tests were skipped."""
+    script = ("ObjC.import('AppKit'); var u = $.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier("
+              f"'{BUNDLE}'); u.isNil() ? '' : ObjC.unwrap(u.path)")
+    p = subprocess.run(["osascript", "-l", "JavaScript", "-e", script], capture_output=True, text=True, timeout=60)
+    if p.returncode != 0:
+        raise NumbersWouldNotStart(f"could not ask where {BUNDLE} is: {p.stderr.strip()}")
+    return p.stdout.strip().rstrip("/") or None
+
+
+def _running() -> bool:
+    return subprocess.run(["pgrep", "-x", "Numbers"], capture_output=True).returncode == 0
+
+
+def _start(app: str) -> str:
+    """Numbers' version, from a Numbers that is up. `open` starts it, not an AppleEvent: on 2027-01-01 every event to a
+    closed Numbers answered -600 until `open` had started it once."""
+    why = ""
+    for _ in range(3):
+        if not _running():
+            p = subprocess.run(["open", "-g", "-a", app], capture_output=True, text=True, timeout=120)
+            why = p.stderr.strip()
+            deadline = time.monotonic() + 30
+            while not _running() and time.monotonic() < deadline:
+                time.sleep(0.25)
+        try:
+            return _run(f'tell application id "{BUNDLE}" to return version as text', [], 60)
+        except (NumbersTimeout, NumbersUnavailable):
+            raise
+        except RuntimeError as e:
+            why = str(e) or why
+            if "-600" not in why and "-609" not in why:      # not running, and gone while being asked
+                raise
+            _wait_until_gone()
+    raise NumbersWouldNotStart(f"Numbers is installed at {app} and did not start: {why}")
 
 
 def _signature(path: str) -> dict:
@@ -358,7 +385,9 @@ def available() -> tuple[bool, str]:
         return False, ("the screen is locked — Numbers cannot open a document window on a locked Mac and stops "
                        "answering AppleEvents; unlock it and run again")
     try:
-        version = _run('tell application id "com.apple.Numbers" to return version as text', [], 60)
+        version = _start(app)
+    except NumbersBusy:
+        raise
     except NumbersTimeout:
         return False, ("Numbers is not answering AppleEvents — allow this terminal to control Numbers in "
                        "System Settings ▸ Privacy & Security ▸ Automation, then run again")
@@ -579,6 +608,34 @@ end run
     return result
 
 
+def _self_test_start() -> None:
+    """`available()` against a Numbers that answers -600: twice, then always."""
+    global apple_numbers, screen_is_locked, _run, _running, _wait_until_gone
+    kept = apple_numbers, screen_is_locked, _run, _running, _wait_until_gone
+    answers: list[str] = []
+
+    def answer(*_) -> str:
+        said = answers.pop(0)
+        if said == "-600":
+            raise RuntimeError("Application isn't running. (-600)")
+        return said
+
+    try:
+        apple_numbers, screen_is_locked = (lambda: ("/nowhere", "stub")), (lambda: False)
+        _run, _running, _wait_until_gone = answer, (lambda: True), (lambda *_: None)
+        answers[:] = ["-600", "-600", "16.0"]
+        assert available() == (True, "16.0 at stub")
+        answers[:] = ["-600"] * 3
+        try:
+            available()
+        except NumbersWouldNotStart:
+            pass
+        else:
+            raise AssertionError("a Numbers that will not start was reported as one that cannot judge")
+    finally:
+        apple_numbers, screen_is_locked, _run, _running, _wait_until_gone = kept
+
+
 def self_test() -> int:
     """The lock between processes, on a lock file of its own: no Numbers needed, and none disturbed."""
     global LOCK, LOCK_TIMEOUT
@@ -605,7 +662,8 @@ def self_test() -> int:
             assert waiting.poll() is None, "a second process did not wait for Numbers"
         out = waiting.communicate(timeout=30)[0]
         assert waiting.returncode == 0 and out.strip() == "False", (waiting.returncode, out)
-    print("numbers_app: the lock holds between processes")
+        _self_test_start()
+    print("numbers_app: the lock holds between processes, and a Numbers that will not start is not a missing one")
     return 0
 
 
@@ -626,7 +684,7 @@ def main(argv: list[str]) -> int:
         with driving():
             return _command(argv)
     except NumbersBusy as e:
-        print(f"NumbersBusy: {e}", file=sys.stderr)
+        print(f"{type(e).__name__}: {e}", file=sys.stderr)
         return EXIT_BUSY
 
 
